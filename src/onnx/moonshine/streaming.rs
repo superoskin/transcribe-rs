@@ -286,6 +286,21 @@ impl StreamingModel {
         num_threads: usize,
         quantization: &Quantization,
     ) -> Result<Self, TranscribeError> {
+        Self::load_with_environment(
+            crate::environment::environment()?,
+            model_dir,
+            num_threads,
+            quantization,
+        )
+    }
+
+    /// Load this model using the caller's ONNX Runtime environment.
+    pub fn load_with_environment(
+        environment: &ort::environment::Environment,
+        model_dir: &Path,
+        num_threads: usize,
+        quantization: &Quantization,
+    ) -> Result<Self, TranscribeError> {
         let config = StreamingConfig::load(model_dir)?;
 
         let load = |name: &str| -> Result<Session, TranscribeError> {
@@ -314,7 +329,11 @@ impl StreamingModel {
             for path in &candidates {
                 if path.exists() {
                     log::info!("Loading streaming model component: {}", path.display());
-                    return Ok(session::create_session_with_threads(path, num_threads)?);
+                    return Ok(session::create_session_with_threads_in(
+                        environment,
+                        path,
+                        num_threads,
+                    )?);
                 }
             }
 

@@ -52,9 +52,18 @@ impl SileroVad {
     /// - `model_path`: path to `silero_vad_v4.onnx`
     /// - `threshold`: speech probability threshold (recommended: 0.3)
     pub fn new(model_path: impl AsRef<Path>, threshold: f32) -> Result<Self, TranscribeError> {
-        let path = model_path.as_ref();
         let environment = crate::environment::environment()
             .map_err(|e| TranscribeError::Config(format!("ort environment: {e}")))?;
+        Self::new_with_environment(environment, model_path, threshold)
+    }
+
+    /// Create a detector using the caller's ONNX Runtime environment.
+    pub fn new_with_environment(
+        environment: &ort::environment::Environment,
+        model_path: impl AsRef<Path>,
+        threshold: f32,
+    ) -> Result<Self, TranscribeError> {
+        let path = model_path.as_ref();
         let session = Session::builder(environment)
             .map_err(|e| TranscribeError::Config(format!("ort session builder: {e}")))?
             .with_optimization_level(GraphOptimizationLevel::Level3)

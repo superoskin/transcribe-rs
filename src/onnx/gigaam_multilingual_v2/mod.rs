@@ -6,7 +6,7 @@ use ndarray::{Array2, ArrayView3, Axis, Ix3};
 use ort::{inputs, session::Session, value::TensorRef};
 use sentencepiece_rs::SentencePieceProcessor;
 
-use super::session::create_session;
+use super::session::create_session_in;
 use super::Quantization;
 use crate::features::log_mel_spectrogram;
 use crate::{
@@ -77,6 +77,15 @@ fn mel_frontend() -> (Vec<f32>, Array2<f32>) {
 impl GigaamMultilingualV2Model {
     /// Load the published full-context INT8 package. The model emits the formatted E2E head.
     pub fn load(model_dir: &Path, quantization: &Quantization) -> Result<Self, TranscribeError> {
+        Self::load_with_environment(crate::environment::environment()?, model_dir, quantization)
+    }
+
+    /// Load this model using the caller's ONNX Runtime environment.
+    pub fn load_with_environment(
+        environment: &ort::environment::Environment,
+        model_dir: &Path,
+        quantization: &Quantization,
+    ) -> Result<Self, TranscribeError> {
         if *quantization != Quantization::Int8 {
             return Err(TranscribeError::Config(
                 "GigaAM Multilingual-v2 requires the INT8 package".into(),
@@ -95,8 +104,8 @@ impl GigaamMultilingualV2Model {
             .map_err(|err| TranscribeError::Config(format!("GigaAM E2E tokenizer: {err}")))?;
         let (window, filterbank) = mel_frontend();
         Ok(Self {
-            encoder: create_session(&encoder)?,
-            advance: create_session(&advance)?,
+            encoder: create_session_in(environment, &encoder)?,
+            advance: create_session_in(environment, &advance)?,
             tokenizer,
             window,
             filterbank,

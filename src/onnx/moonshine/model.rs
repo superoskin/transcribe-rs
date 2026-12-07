@@ -53,6 +53,21 @@ impl MoonshineModel {
         variant: MoonshineVariant,
         quantization: &Quantization,
     ) -> Result<Self, TranscribeError> {
+        Self::load_with_environment(
+            crate::environment::environment()?,
+            model_dir,
+            variant,
+            quantization,
+        )
+    }
+
+    /// Load this model using the caller's ONNX Runtime environment.
+    pub fn load_with_environment(
+        environment: &ort::environment::Environment,
+        model_dir: &Path,
+        variant: MoonshineVariant,
+        quantization: &Quantization,
+    ) -> Result<Self, TranscribeError> {
         let encoder_path = session::resolve_model_path(model_dir, "encoder_model", quantization);
         let decoder_path =
             session::resolve_model_path(model_dir, "decoder_model_merged", quantization);
@@ -65,10 +80,10 @@ impl MoonshineModel {
         }
 
         log::info!("Loading Moonshine encoder from {:?}...", encoder_path);
-        let encoder = session::create_session(&encoder_path)?;
+        let encoder = session::create_session_in(environment, &encoder_path)?;
 
         log::info!("Loading Moonshine decoder from {:?}...", decoder_path);
-        let decoder = session::create_session(&decoder_path)?;
+        let decoder = session::create_session_in(environment, &decoder_path)?;
 
         let encoder_input_names: Vec<String> = encoder
             .inputs()

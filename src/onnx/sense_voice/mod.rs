@@ -58,6 +58,15 @@ pub struct SenseVoiceModel {
 
 impl SenseVoiceModel {
     pub fn load(model_dir: &Path, quantization: &Quantization) -> Result<Self, TranscribeError> {
+        Self::load_with_environment(crate::environment::environment()?, model_dir, quantization)
+    }
+
+    /// Load this model using the caller's ONNX Runtime environment.
+    pub fn load_with_environment(
+        environment: &ort::environment::Environment,
+        model_dir: &Path,
+        quantization: &Quantization,
+    ) -> Result<Self, TranscribeError> {
         let model_path = session::resolve_model_path(model_dir, "model", quantization);
         let tokens_path = model_dir.join("tokens.txt");
 
@@ -69,7 +78,7 @@ impl SenseVoiceModel {
         }
 
         log::info!("Loading SenseVoice model from {:?}...", model_path);
-        let session = session::create_session(&model_path)?;
+        let session = session::create_session_in(environment, &model_path)?;
 
         let input_names: Vec<String> = session
             .inputs()
